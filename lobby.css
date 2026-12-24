@@ -1,0 +1,248 @@
+#shade {
+  background:
+    linear-gradient(90deg, #051421f5, transparent 61%),
+    linear-gradient(
+      0deg,
+      #06121ef5,
+      transparent 30%,
+      transparent 75%,
+      #071627d9
+    );
+}
+#menu {
+  padding: 4vh 4vw;
+  justify-content: space-between;
+  pointer-events: none;
+  gap: 0;
+}
+#menu > * {
+  pointer-events: auto;
+}
+#menu header,
+#menu footer {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 7px;
+}
+#menu h1 {
+  font-size: clamp(26px, 5vh, 60px);
+  margin: 0;
+  white-space: nowrap;
+}
+#menu article {
+  display: grid;
+  gap: 1.25vh;
+  width: clamp(246px, 31vw, 370px);
+  padding: 2vh 0;
+}
+#menu nav {
+  display: flex;
+  gap: 4px;
+}
+#menu select,
+#menu input,
+#menu button,
+dialog button,
+dialog select {
+  font-size: clamp(12px, 1.8vh, 18px);
+  padding: clamp(7px, 1.4vh, 15px);
+  border-radius: 4px;
+}
+#menu nav > * {
+  flex: 1;
+  min-width: 0;
+}
+#menu #solo,
+#go {
+  width: 100%;
+  background: #ffc24d;
+  color: #102237;
+  font-style: italic;
+  font-weight: 1000;
+}
+#menu label,
+dialog label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+#menu small,
+dialog small {
+  font-size: clamp(10px, 1.45vh, 14px);
+  letter-spacing: 1.6px;
+}
+#menu #notice {
+  font-size: 12px;
+  max-width: 55vw;
+}
+#menu #members {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+#members span {
+  padding: 4px;
+  background: #0e2639df;
+  font-size: 12px;
+}
+.a {
+  color: #5bf7df;
+}
+.b {
+  color: #ff916b;
+}
+#menu #stageName {
+  position: absolute;
+  left: 70%;
+  transform: translateX(-50%);
+  bottom: 14%;
+  display: block;
+  text-align: center;
+  background: #071222ba;
+  padding: 6px 14px;
+  border-bottom: 2px solid #ffc24d;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+dialog {
+  background: #0a1c2bf7;
+  border: 1px solid #6495a5;
+  border-top: 3px solid #66ecd6;
+  border-radius: 8px;
+  color: white;
+  width: min(430px, 92vw);
+  max-height: 90vh;
+  overflow: auto;
+  touch-action: pan-y;
+}
+dialog * {
+  touch-action: pan-y;
+}
+dialog::backdrop {
+  background: #020811a6;
+}
+dialog label,
+dialog p {
+  margin: 12px 0;
+}
+dialog button {
+  margin: 3px;
+}
+#menu #room {
+  gap: 5px;
+}
+#voicePanel {
+  z-index: 20;
+}
+#vbar {
+  position: fixed;
+  top: 8px;
+  left: 6px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#vbar button {
+  padding: 7px;
+  font-size: 12px;
+}
+#talk {
+  touch-action: none;
+}
+meter {
+  width: 80px;
+}
+#speakers {
+  position: fixed;
+  top: 46px;
+  left: 8px;
+  color: #69ffe7;
+  background: #001226ab;
+  z-index: 2;
+  font-size: 12px;
+}
+#meter {
+  accent-color: #60fddf;
+}
+#tools {
+  z-index: 4;
+}
+@media (max-height: 480px) {
+  #menu {
+    padding: 2.5vh 3vw;
+  }
+  #menu article {
+    gap: 4px;
+    padding: 1vh 0;
+  }
+  #menu #members span {
+    padding: 1px;
+    font-size: 10px;
+  }
+  #menu #stageName {
+    bottom: 18%;
+  }
+  #hud #top {
+    font-size: 11px;
+    padding: 7px;
+  }
+  #vbar button {
+    padding: 5px;
+    font-size: 11px;
+  }
+}
+@media (orientation: portrait) {
+  #menu {
+    padding: 4vh 3vw;
+  }
+  #menu article {
+    margin-top: auto;
+    width: 100%;
+    background: #051525b0;
+  }
+  #menu #stageName {
+    display: none;
+  }
+  #menu header {
+    flex-wrap: wrap;
+  }
+  #menu #room {
+    margin-top: auto;
+  }
+  #vbar {
+    top: 51px;
+  }
+}
+#menu header nav > * {
+  flex: none;
+}
+#menu header nav {
+  max-width: 100%;
+}
+#menu #stageName {
+  bottom: 8%;
+}
+#members span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#menu #members {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#menu #notice {
+  max-width: 46vw;
+}
+#menu #test {
+  z-index: 1;
+}
+@media (max-height: 400px) {
+  #menu #stageName {
+    bottom: 10%;
+    font-size: 10px;
+  }
+}
