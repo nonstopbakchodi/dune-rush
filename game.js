@@ -10,7 +10,9 @@ r.shadowMap.type = T.PCFShadowMap;
 r.shadowMap.autoUpdate = false;
 r.shadowMap.needsUpdate = true;
 function resize() {
-  r.setPixelRatio(Math.min(1.45, devicePixelRatio));
+  r.setPixelRatio(
+    $("quality").value === "Low" ? 0.8 : Math.min(1.45, devicePixelRatio),
+  );
   r.setSize(innerWidth, innerHeight);
   cam.aspect = innerWidth / innerHeight;
   cam.updateProjectionMatrix();
@@ -59,110 +61,145 @@ const sand = 0xe0a35f,
   ink = 0x182538,
   teal = 0x117775,
   cream = 0xffdb92;
-box(scene, 0, -0.1, 0, 48, 0.2, 48, 0xeab872);
-for (let i = 0; i < 350; i++)
-  box(
-    scene,
-    Math.random() * 42 - 21,
-    0.003,
-    Math.random() * 42 - 21,
-    0.15 + Math.random() * 0.7,
-    0.004,
-    0.09,
-    0xd9a661,
-  );
-for (let j = 0; j < 4; j++)
-  for (let i = -3; i <= 3; i++) {
-    let a = i * 6,
-      b = j % 2 ? 22 : -22,
-      x = j < 2 ? a : b,
-      z = j < 2 ? b : a,
-      h = 5 + Math.random() * 5;
-    wall(x, z, 6, 6, h, [sand, 0xd98b54, 0xffce85][(i + j + 6) % 3]);
-    box(scene, x, h, z, 6.4, 0.3, 6.4, cream);
-    for (let k of [-1.4, 1.4]) {
-      let u = x + (j < 2 ? k : -Math.sign(b) * 3.04),
-        v = z + (j < 2 ? -Math.sign(b) * 3.04 : k);
-      box(scene, u, 3.8, v, j < 2 ? 1.2 : 0.12, 1.7, j < 2 ? 0.12 : 1.2, teal);
-      box(scene, u, 4.75, v, j < 2 ? 1.6 : 0.8, 0.18, j < 2 ? 0.8 : 1.6, wood);
-    }
-    if (i % 3 == 0) {
-      box(scene, x, 6, z, 2, 13, 2, sand);
-      box(scene, x, 12, z, 2.7, 0.4, 2.7, wood);
-      box(scene, x, 13, z, 1.6, 1.9, 1.6, teal);
-      box(scene, x, 14, z, 2.2, 0.4, 2.2, cream);
-    }
-  }
-for (let x of [-9, 9])
-  for (let z of [-8, 8]) {
-    wall(x, z, 6, 6, 4.6, sand);
-    box(scene, x, 4.6, z, 6.4, 0.4, 6.4, cream);
-    for (let i = -2; i <= 2; i++) {
-      box(scene, x + i, 4.15, z, 0.22, 0.22, 6.8, wood);
-      box(scene, x, 4.15, z + i, 6.8, 0.22, 0.22, wood);
-    }
-    for (let k of [-1, 1]) {
-      box(scene, x + k * 3.04, 1.45, z, 0.1, 2.9, 1.7, teal);
-      box(scene, x, 1.4, z + k * 3.04, 1.7, 2.8, 0.1, wood);
-    }
-    for (let i = -4; i <= 4; i++)
-      box(
-        scene,
-        x + i * 0.67,
-        3.25,
-        z - Math.sign(z) * 3.65,
-        0.67,
-        0.12,
-        1.4,
-        i % 2 ? 0xc84331 : cream,
-      ).rotation.x = -Math.sign(z) * 0.23;
-  }
-for (let [x, z] of [
-  [-3, 5],
-  [3, -5],
-  [-14, 0],
-  [14, 0],
-  [5, 14],
-  [-5, -14],
-  [-3, -3],
-  [3, 3],
-  [14, -13],
-  [-14, 13],
-]) {
-  wall(x, z, 2.3, 2.25, 2.3, 0xae6538);
-  for (let y of [0.2, 2.1]) box(scene, x, y, z, 2.4, 0.24, 2.36, wood);
-  for (let k of [-1, 1]) {
-    box(scene, x + k, 1.15, z, 0.22, 2.3, 2.32, wood);
-    box(scene, x, 1.15, z + k * 1.15, 2.8, 0.2, 0.08, 0xd78c4d).rotation.z =
-      k * 0.67;
-  }
-}
-for (let z of [-9, 0, 9])
-  for (let i = -18; i <= 18; i++) {
-    let y = 5.1 + i * i * 0.006;
-    box(scene, i, y, z, 1.05, 0.04, 0.04, wood).rotation.z = i * 0.012;
-    if (i % 2)
-      box(
-        scene,
-        i,
-        y - 0.35,
-        z,
-        0.58,
-        0.72,
-        0.04,
-        [teal, cream, 0xca382b][(i + 18) % 3],
-      ).rotation.y = 0.26;
-  }
-for (let mat of Object.values(materials)) {
-  let arr = staticParts.filter((a) => a.material == mat),
-    batch = new T.InstancedMesh(cube, mat, arr.length);
-  arr.forEach((m, i) => {
-    m.updateMatrix();
-    batch.setMatrixAt(i, m.matrix);
+let batches = [];
+function arena(n) {
+  for (let m of batches) {
     scene.remove(m);
-  });
-  batch.castShadow = batch.receiveShadow = true;
-  scene.add(batch);
+    m.dispose();
+  }
+  batches = [];
+  walls.length = staticParts.length = 0;
+  scene.background.setHex(0x72cde2);
+  scene.fog.color.setHex(0xffe6bb);
+  sun.intensity = 2.25;
+  if (n) buildMap(n);
+  else {
+    box(scene, 0, -0.1, 0, 48, 0.2, 48, 0xeab872);
+    for (let i = 0; i < 350; i++)
+      box(
+        scene,
+        Math.random() * 42 - 21,
+        0.003,
+        Math.random() * 42 - 21,
+        0.15 + Math.random() * 0.7,
+        0.004,
+        0.09,
+        0xd9a661,
+      );
+    for (let j = 0; j < 4; j++)
+      for (let i = -3; i <= 3; i++) {
+        let a = i * 6,
+          b = j % 2 ? 22 : -22,
+          x = j < 2 ? a : b,
+          z = j < 2 ? b : a,
+          h = 5 + Math.random() * 5;
+        wall(x, z, 6, 6, h, [sand, 0xd98b54, 0xffce85][(i + j + 6) % 3]);
+        box(scene, x, h, z, 6.4, 0.3, 6.4, cream);
+        for (let k of [-1.4, 1.4]) {
+          let u = x + (j < 2 ? k : -Math.sign(b) * 3.04),
+            v = z + (j < 2 ? -Math.sign(b) * 3.04 : k);
+          box(
+            scene,
+            u,
+            3.8,
+            v,
+            j < 2 ? 1.2 : 0.12,
+            1.7,
+            j < 2 ? 0.12 : 1.2,
+            teal,
+          );
+          box(
+            scene,
+            u,
+            4.75,
+            v,
+            j < 2 ? 1.6 : 0.8,
+            0.18,
+            j < 2 ? 0.8 : 1.6,
+            wood,
+          );
+        }
+        if (i % 3 == 0) {
+          box(scene, x, 6, z, 2, 13, 2, sand);
+          box(scene, x, 12, z, 2.7, 0.4, 2.7, wood);
+          box(scene, x, 13, z, 1.6, 1.9, 1.6, teal);
+          box(scene, x, 14, z, 2.2, 0.4, 2.2, cream);
+        }
+      }
+    for (let x of [-9, 9])
+      for (let z of [-8, 8]) {
+        wall(x, z, 6, 6, 4.6, sand);
+        box(scene, x, 4.6, z, 6.4, 0.4, 6.4, cream);
+        for (let i = -2; i <= 2; i++) {
+          box(scene, x + i, 4.15, z, 0.22, 0.22, 6.8, wood);
+          box(scene, x, 4.15, z + i, 6.8, 0.22, 0.22, wood);
+        }
+        for (let k of [-1, 1]) {
+          box(scene, x + k * 3.04, 1.45, z, 0.1, 2.9, 1.7, teal);
+          box(scene, x, 1.4, z + k * 3.04, 1.7, 2.8, 0.1, wood);
+        }
+        for (let i = -4; i <= 4; i++)
+          box(
+            scene,
+            x + i * 0.67,
+            3.25,
+            z - Math.sign(z) * 3.65,
+            0.67,
+            0.12,
+            1.4,
+            i % 2 ? 0xc84331 : cream,
+          ).rotation.x = -Math.sign(z) * 0.23;
+      }
+    for (let [x, z] of [
+      [-3, 5],
+      [3, -5],
+      [-14, 0],
+      [14, 0],
+      [5, 14],
+      [-5, -14],
+      [-3, -3],
+      [3, 3],
+      [14, -13],
+      [-14, 13],
+    ]) {
+      wall(x, z, 2.3, 2.25, 2.3, 0xae6538);
+      for (let y of [0.2, 2.1]) box(scene, x, y, z, 2.4, 0.24, 2.36, wood);
+      for (let k of [-1, 1]) {
+        box(scene, x + k, 1.15, z, 0.22, 2.3, 2.32, wood);
+        box(scene, x, 1.15, z + k * 1.15, 2.8, 0.2, 0.08, 0xd78c4d).rotation.z =
+          k * 0.67;
+      }
+    }
+    for (let z of [-9, 0, 9])
+      for (let i = -18; i <= 18; i++) {
+        let y = 5.1 + i * i * 0.006;
+        box(scene, i, y, z, 1.05, 0.04, 0.04, wood).rotation.z = i * 0.012;
+        if (i % 2)
+          box(
+            scene,
+            i,
+            y - 0.35,
+            z,
+            0.58,
+            0.72,
+            0.04,
+            [teal, cream, 0xca382b][(i + 18) % 3],
+          ).rotation.y = 0.26;
+      }
+  }
+  for (let mat of new Set(staticParts.map((m) => m.material))) {
+    let arr = staticParts.filter((a) => a.material == mat),
+      batch = new T.InstancedMesh(cube, mat, arr.length);
+    arr.forEach((m, i) => {
+      m.updateMatrix();
+      batch.setMatrixAt(i, m.matrix);
+      scene.remove(m);
+    });
+    batch.castShadow = batch.receiveShadow = true;
+    scene.add(batch);
+    batches.push(batch);
+  }
+  r.shadowMap.needsUpdate = true;
 }
 // name, magazine, damage, interval, sound, playback rate, finish
 const guns = [
@@ -188,7 +225,7 @@ const hand = new T.Group(),
   eye = new T.PerspectiveCamera(65, 1, 0.01, 5);
 overlay.add(hand, new T.HemisphereLight(0xffffff, 0xffc69b, 2.5), sun.clone());
 r.autoClear = false;
-let muzzle;
+let muzzle, mag, grip;
 function equip(i) {
   hand.clear();
   let g = guns[i],
@@ -197,8 +234,36 @@ function equip(i) {
       0.2,
     ][i];
   let part = (...a) => box(hand, ...a);
-  part(0.06, -0.18, 0.18, 0.115, 0.12, 0.51, 0x27364a).rotation.x = 0.38;
-  part(0.02, -0.088, 0.042, 0.12, 0.16, 0.16, ink);
+  mag = null;
+  grip = new T.Group();
+  hand.add(grip);
+  function glove(p, x, y, z) {
+    oval(p, x, y, z, 0.131, 0.148, 0.155, 0x273342);
+    for (let j = 0; j < 4; j++)
+      oval(
+        p,
+        x + 0.033,
+        y + 0.026,
+        z - 0.06 + j * 0.038,
+        0.131,
+        0.066,
+        0.038,
+        0x141d28,
+      ).rotation.z = 0.35;
+    oval(
+      p,
+      x - 0.042,
+      y + 0.06,
+      z + 0.035,
+      0.065,
+      0.048,
+      0.14,
+      0x414b55,
+    ).rotation.x = 0.63;
+  }
+  glove(hand, 0.025, -0.086, 0.045);
+  oval(hand, 0.065, -0.183, 0.175, 0.132, 0.138, 0.445, 0x26384c).rotation.x =
+    0.44;
   if (i === 12) {
     part(0, 0.09, 0, 0.04, 0.36, 0.105, 0xb6d3e4).rotation.x = -0.5;
     part(0, 0, 0, 0.05, 0.06, 0.18, wood);
@@ -211,14 +276,38 @@ function equip(i) {
     for (let j = 0; j < 6; j++)
       part(0, 0.081, -len * 0.4 - j * 0.022, 0.09, 0.02, 0.013, ink);
     if (i < 9) {
-      part(0, -0.14, -0.19, 0.085, 0.22, 0.105, 0x303e4b).rotation.x = 0.22;
-      part(-0.05, -0.08, -0.39, 0.15, 0.13, 0.16, ink);
-      part(-0.17, -0.19, -0.22, 0.125, 0.14, 0.41, 0x36485d).rotation.set(
-        0.57,
-        -0.65,
+      mag = part(0, -0.14, -0.19, 0.085, 0.22, 0.105, 0x303e4b);
+      mag.rotation.x = 0.22;
+      glove(grip, -0.055, -0.071, -0.348);
+      oval(
+        grip,
+        -0.161,
+        -0.16,
+        -0.185,
+        0.132,
+        0.139,
+        0.419,
+        0x36485d,
+      ).rotation.set(0.52, -0.58, 0);
+      oval(grip, -0.103, -0.113, -0.266, 0.139, 0.148, 0.051, ink).rotation.set(
+        0.52,
+        -0.58,
         0,
       );
     }
+    for (let j = 0; j < 3; j++)
+      part(0, 0.031, -0.064 - j * 0.035, 0.123, 0.018, 0.015, 0xb1b9c7);
+    oval(
+      hand,
+      0,
+      0.017,
+      -len - 0.064,
+      0.051,
+      0.051,
+      0.218,
+      0x647586,
+      tube,
+    ).rotation.x = Math.PI / 2;
     for (let j = 0; j < 4; j++)
       part(0, 0.038, -len * 0.7 + j * 0.027, 0.125, 0.025, 0.014, ink);
     part(0, -0.009, -0.07, 0.119, 0.028, 0.11, 0x586479);
@@ -235,24 +324,25 @@ function equip(i) {
   muzzle.visible = false;
 }
 const enemies = [];
-function unit(i) {
-  let p = new T.Group();
-  scene.add(p);
-  let add = (...a) => box(p, ...a);
-  let legs = [-1, 1].map((k) => {
-    add(k * 0.34, 1.14, -0.1, 0.18, 0.22, 0.51, 0xcb3826);
-    return add(k * 0.16, 0.38, 0, 0.24, 0.77, 0.29, ink);
-  });
-  add(0, 1, 0, 0.54, 0.69, 0.37, 0xe53823);
-  add(0, 1.26, 0, 0.55, 0.2, 0.39, 0x5e2731);
-  add(0, 1.62, 0, 0.43, 0.43, 0.43, 0xec4325);
-  add(0, 1.62, -0.06, 0.46, 0.16, 0.4, ink);
-  add(0.16, 1.19, -0.4, 0.16, 0.15, 0.65, ink);
-  let a = { p, legs, hp: 100, cd: i + 0.8, dir: i, dead: 0 };
+function unit(i, pl) {
+  let m = operator(
+    pl?.body ?? i % 4,
+    pl?.suit ?? 1,
+    pl?.team === myTeam() ? 0x44faff : 0xff3727,
+  );
+  scene.add(m.p);
+  let a = {
+    ...m,
+    hp: 100,
+    cd: i * 0.35 + 1,
+    dir: i,
+    dead: 0,
+    id: pl?.id,
+    friend: !!pl && pl.team === myTeam(),
+  };
   enemies.push(a);
   return a;
 }
-for (let i = 0; i < 5; i++) unit(i);
 const spawns = [
   [0, 16],
   [0, -16],
@@ -325,7 +415,7 @@ function soundOn() {
     mix.threshold.value = -10;
     mix.ratio.value = 5;
     mix.connect(ctx.destination);
-    for (let i = 0; i < 6; i++)
+    for (let i = 0; i < 9; i++)
       fetch(i + ".wav")
         .then((r) => r.arrayBuffer())
         .then((b) => ctx.decodeAudioData(b))
@@ -335,7 +425,7 @@ function soundOn() {
   ctx.resume();
 }
 function play(i, level = 1) {
-  let g = guns[i];
+  let g = i === 13 ? [0, 0, 0, 0, 6, 1] : guns[i];
   if (!g || !sounds[g[4]]) return;
   let s = ctx.createBufferSource(),
     v = ctx.createGain();
@@ -362,14 +452,32 @@ function spawn() {
   hp = 100;
   vy = dead = kick = reload = cool = 0;
   shield = 1.6;
-  pos.set(0, 0, online && !hosting ? -16 : 16);
+  let rank = roster
+    .filter((a) => a.team === myTeam())
+    .findIndex((a) => a.id === me);
+  pos.set(
+    online ? [0, 3, -3, 6, -6, 9][Math.max(0, rank)] : 0,
+    0,
+    online && myTeam() ? -16 : 16,
+  );
   yaw = pos.z < 0 ? Math.PI : 0;
   pitch = 0;
   ammo = kit.map((i) => guns[i][1]);
   swap(0);
 }
 function start(net) {
+  reset();
+  stopTest();
+  arena(+$("map").value);
   online = net;
+  enemies.forEach(disposeActor);
+  enemies.length = 0;
+  if (net) roster.filter((a) => a.id !== me).forEach((p, i) => unit(i, p));
+  else for (let i = 0; i < 5; i++) unit(i);
+  $("vbar").hidden = !net;
+  $("voicePanel").close();
+  $("locker").close();
+
   mode = "play";
   time = 240;
   score = loss = 0;
@@ -387,9 +495,9 @@ function start(net) {
   });
   spawn();
   enemies.forEach((a, i) => {
-    let [x, z] = spawns[i + 1];
+    let [x, z] = spawns[(i + 1) % 7];
     a.p.position.set(x, 0, z);
-    a.p.visible = !net || !i;
+    a.p.visible = !net;
     a.dead = 0;
     a.hp = 100;
     a.cd = i * 0.35 + 1;
@@ -420,8 +528,9 @@ function panel(t, end = false) {
   document.exitPointerLock?.();
   $("panel").hidden = false;
   $("title").textContent = t;
-  $("result").textContent =
-    "Your score " + score + "   /   Knockouts taken " + loss;
+  $("result").textContent = online
+    ? "Team " + score + "  /  Rival " + loss
+    : "Your score " + score + "   /   Knockouts taken " + loss;
   $("resume").textContent = end ? "Play solo again" : "Resume";
   if (end) disconnect();
 }
@@ -435,8 +544,10 @@ $("home").onclick = () => location.reload();
 $("pause").onclick = () =>
   online ? panel("Left room", true) : panel("Paused");
 function loadMag() {
-  if (slot != 2 && !reload && ammo[slot] < guns[kit[slot]][1])
+  if (slot != 2 && !reload && ammo[slot] < guns[kit[slot]][1]) {
     reload = slot ? 1 : 1.45;
+    play(13, 0.65);
+  }
 }
 function jump() {
   if (pos.y <= 0) vy = 6;
@@ -447,7 +558,7 @@ function hurt(n) {
   $("flash").style.boxShadow = "inset 0 0 74px #ff3210";
   $("flash").style.opacity = 1;
   if (!hp) {
-    loss++;
+    if (!online) loss++;
     dead = 1.8;
     send({ down: true });
     say("Respawning…");
@@ -466,7 +577,7 @@ function shoot() {
     best = clearLine(cam.position, d),
     target;
   for (let a of enemies) {
-    if (!a.p.visible) continue;
+    if (!a.p.visible || a.friend) continue;
     let v = a.p.position.clone().sub(cam.position),
       t = (v.x * d.x + v.z * d.z) / (d.x * d.x + d.z * d.z),
       y = t * d.y - v.y;
@@ -484,13 +595,14 @@ function shoot() {
   let dmg = target ? g[2] : 0;
   if (i == 12 && best > 2) dmg = 0;
   if (i == 7 || i == 8) dmg = Math.round(dmg * Math.min(1, 7 / best));
-  send({ shot: i, dmg });
+  send({ shot: i, dmg, to: target?.id });
   if (dmg) {
     hit = 0.15;
     if (!online && (target.hp -= dmg) <= 0) {
       target.p.visible = false;
       target.dead = 3;
       score++;
+      gain();
       say("+1  •  Knockout");
     }
   }
@@ -498,6 +610,7 @@ function shoot() {
 }
 function update(dt) {
   time -= dt;
+  if (online) tickParty(dt);
   shield -= dt;
   hit -= dt;
   cool -= dt;
@@ -543,17 +656,20 @@ function update(dt) {
   cam.fov +=
     ((aim ? (kit[slot] == 6 ? 24 : 48) : 73) - cam.fov) * Math.min(1, dt * 14);
   cam.updateProjectionMatrix();
-  if (fire && !dead) shoot();
+  if (fire && !dead && !$("voicePanel").open) shoot();
   let bob = Math.sin(elapsed * 12) * Math.min(1, Math.hypot(x, z)) * 0.014;
+  const anim = Math.sin((Math.PI * reload) / (slot ? 1 : 1.45));
+  grip.position.set(0.055 * anim, -0.145 * anim, 0.076 * anim);
+  if (mag) mag.position.y = -0.14 - 0.23 * anim;
   hand.position.set(
     aim ? 0.023 : 0.235,
-    (aim ? -0.21 : -0.205) + bob - (reload ? 0.13 : 0),
+    (aim ? -0.21 : -0.205) + bob - anim * -0.035,
     -0.39 + Math.max(0, kick) * 0.53,
   );
   hand.rotation.set(
-    Math.max(0, kick) * 0.74 + (reload ? 0.51 : 0),
+    Math.max(0, kick) * 0.74 + anim * 0.59,
     aim ? 0 : 0.14,
-    reload ? -0.62 : 0,
+    -anim * 0.69,
   );
   muzzle.visible = kick > 0.054 && slot != 2;
   if (!online)
@@ -629,7 +745,7 @@ function turn(x, y) {
 for (let id of ["stick", "look", "fire"]) {
   let el = $(id);
   el.onpointerdown = (e) => {
-    if (mode != "play") return;
+    if (mode != "play" || $("voicePanel").open) return;
     if (e.pointerType == "mouse" && id == "look") {
       lock();
       if (e.button == 2) aim = true;
@@ -674,7 +790,7 @@ onmousemove = (e) => {
 };
 oncontextmenu = () => false;
 onkeydown = (e) => {
-  if (mode != "play") return;
+  if (mode != "play" || $("voicePanel").open) return;
   keys[e.code] = 1;
   if (e.code == "Space") {
     e.preventDefault();
@@ -682,171 +798,33 @@ onkeydown = (e) => {
   }
   if (e.code == "KeyR") loadMag();
   if (/^[123]$/.test(e.key)) swap(+e.key - 1);
+  if (e.code == "KeyT" && !e.repeat) push(true);
   if (e.code == "KeyM" && online && !e.repeat) $("mic").click();
   if (e.code == "KeyV" && online && !e.repeat) $("ear").click();
   if (e.code == "KeyP") $("pause").click();
 };
-onkeyup = (e) => (keys[e.code] = 0);
+onkeyup = (e) => {
+  if (e.code == "KeyT") push(false);
+  keys[e.code] = 0;
+};
 onblur = () => {
+  push(false);
   reset();
   if (mode == "play" && !online) panel("Paused");
 };
 $("jump").onpointerdown = jump;
 $("reload").onclick = loadMag;
 $("aim").onclick = () => (aim = !aim);
-let peer,
-  conn,
-  stream,
-  outgoing,
-  lastSend = 0,
-  timeout;
-function send(data) {
-  if (online && conn?.open) conn.send(data);
-}
-function silence() {
-  stream?.getTracks().forEach((t) => t.stop());
-  stream = null;
-  outgoing?.close();
-  outgoing = null;
-  $("mic").textContent = "Mic off";
-}
-function disconnect() {
-  clearTimeout(timeout);
-  online = false;
-  silence();
-  $("voice").srcObject = null;
-  let old = peer;
-  peer = conn = null;
-  old?.destroy();
-}
-function status(t) {
-  $("notice").textContent = t;
-}
-function connect(host) {
-  disconnect();
-  soundOn();
-  hosting = host;
-  let code = host
-    ? Math.random().toString(36).slice(2, 8).toUpperCase()
-    : $("code").value.trim().toUpperCase();
-  if (!/^[A-Z0-9]{6}$/.test(code))
-    return status("Enter a six-character room ID");
-  let id = "dune-hani-v1-" + code,
-    p = (peer = new Peer(
-      host ? id : "dr-guest-" + Math.random().toString(36).slice(2),
-      { secure: true },
-    ));
-  function fail(msg) {
-    if (peer !== p) return;
-    if (online) panel(msg, true);
-    else {
-      disconnect();
-      status(msg);
-    }
-  }
-  status("Connecting…");
-  timeout = setTimeout(() => fail("Connection timed out. Try again."), 18000);
-  p.on("error", (e) => {
-    if (e.type === "webrtc" && online) return say("Voice connection failed");
-    fail("Network error • " + e.type);
-  });
-  p.on("open", () => {
-    if (host) {
-      clearTimeout(timeout);
-      status("Room " + code + " • Share ID with one friend. Waiting…");
-      $("code").value = code;
-    } else bind(p.connect(id, { reliable: true }));
-  });
-  p.on("connection", (c) => {
-    if (!host || conn) c.close();
-    else bind(c);
-  });
-  p.on("call", (call) => {
-    if (!online || call.peer !== conn?.peer) return call.close();
-    call.on("stream", (s) => {
-      $("voice").srcObject = s;
-      $("voice")
-        .play()
-        .catch(() => say("Tap Voice to hear friend"));
-    });
-    call.answer();
-  });
-  function bind(c) {
-    conn = c;
-    c.on("open", () => {
-      if (peer !== p) return;
-      clearTimeout(timeout);
-      start(true);
-      say("Connected • Mic off");
-    });
-    c.on("close", () => fail("Room closed"));
-    c.on("error", () => fail("Connection lost"));
-    c.on("data", (m) => {
-      if (!online || !m) return;
-      let a = enemies[0];
-      if (Array.isArray(m.p) && m.p.length == 3 && m.p.every(Number.isFinite)) {
-        a.p.position.fromArray(m.p);
-        a.p.rotation.y = Number(m.yaw) || 0;
-        a.p.visible = !m.dead;
-        if (!host && Number.isFinite(m.time)) time = m.time;
-      }
-      if (Number.isInteger(m.shot) && guns[m.shot]) {
-        play(m.shot, 0.4);
-        if (m.dmg > 0 && m.dmg <= guns[m.shot][2]) hurt(+m.dmg);
-      }
-      if (m.down === true) {
-        score++;
-        say("+1  •  Knockout");
-      }
-    });
-  }
-}
-$("host").onclick = () => connect(true);
-$("join").onclick = () => connect(false);
-$("mic").onclick = async () => {
-  if (stream) return silence();
-  let c = conn;
-  if (!online || !c) return;
-  $("mic").disabled = true;
-  try {
-    let s = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true },
-      video: false,
-    });
-    if (!online || conn !== c) return s.getTracks().forEach((t) => t.stop());
-    stream = s;
-    outgoing = peer.call(c.peer, s);
-    $("mic").textContent = "Mic ON";
-    outgoing.on("error", () => {
-      silence();
-      say("Mic connection failed");
-    });
-  } catch {
-    silence();
-    say("Allow microphone access on HTTPS");
-  } finally {
-    $("mic").disabled = false;
-  }
-};
-$("ear").onclick = () => {
-  let a = $("voice");
-  a.muted = !a.muted;
-  if (a.paused && a.srcObject) {
-    a.muted = false;
-    a.play().catch(() => {});
-  }
-  $("ear").textContent = a.muted ? "Voice off" : "Voice on";
-};
-onpagehide = disconnect;
 let prev = performance.now();
 function frame(t) {
   let dt = Math.min(0.07, (t - prev) / 1000);
   prev = t;
   elapsed += dt;
   if (mode == "lobby") {
-    cam.position.set(3 + Math.sin(elapsed * 0.17) * 2, 3.7, 17);
-    cam.lookAt(2, 2.25, 1);
-    enemies.forEach((a) => (a.p.visible = false));
+    r.clear();
+    drawStage(stageList(), elapsed);
+    requestAnimationFrame(frame);
+    return;
   }
   if (mode == "play") update(dt);
   r.clear();
@@ -859,4 +837,3 @@ function frame(t) {
   }
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
